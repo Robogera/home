@@ -354,6 +354,11 @@
   :commands
   org-inlinetask-insert-task)
 
+(use-package org-src
+  :ensure nil
+  :config
+  (add-to-list 'org-src-lang-modes '("haskell" . haskell-ts)))
+
 (use-package eshell
   :commands eshell
   :after meow
@@ -517,12 +522,84 @@ Show an error message and exit if no matching shell command is found"
   (keymap-set dired-mode-map "o" 'my/dired-find-file-marked-window)
   (keymap-set dired-mode-map "C-o" (lambda () (interactive) (dired-find-file-marked-window t))))
 
+(use-package treesit
+  :ensure nil
+  :config
+  (setf (alist-get 'haskell treesit-language-source-alist)
+        '("https://github.com/tree-sitter/tree-sitter-haskell" "v0.23.1")))
+
 (use-package eglot
   :config
   (setq eldoc-echo-area-prefer-doc-buffer t)
   ;; Long timeout specifically for slow cold startup julia LSP
   (setq eglot-connect-timeout 120)
+  (add-to-list 'eglot-server-programs
+             '(haskell-ts-mode . ("haskell-language-server-wrapper" "--lsp")))
   (setq eglot-ignored-server-capabilities '(:inlayHintProvider)))
+
+(use-package comint
+  :ensure nil
+  :commands (my/run-ghci my/ghci-eval org-babel-execute:haskell)
+  :config
+  (defconst my/ghci-init-commands
+    '("System.IO.hSetBuffering System.IO.stdout System.IO.NoBuffering"
+      "System.IO.hSetBuffering System.IO.stderr System.IO.NoBuffering"
+      ":set prompt \"\\x03BB \""
+      ":set prompt-cont \"\"")
+    "Directives evaluated before GHCi enters its interactive loop.")
+
+  (define-derived-mode my/ghci-mode comint-mode "GHCi"
+    "Major mode for inferior GHCi processes."
+    (setq-local comint-prompt-regexp "^λ "
+                comint-prompt-read-only t))
+
+  (defun my/run-ghci (&optional buffer)
+    "Pop to BUFFER (default \"*ghci*\"), spawning GHCi if needed.
+With \\[universal-argument], prompt for the session buffer name."
+    (interactive
+     (list (and current-prefix-arg (read-buffer "GHCi buffer: " "*ghci*"))))
+    (let ((buf (get-buffer-create (or buffer "*ghci*"))))
+      (unless (comint-check-proc buf)
+        (let ((script (expand-file-name "emacs-ghci-init" temporary-file-directory))
+              (process-connection-type nil))
+          (with-temp-file script
+            (insert (string-join my/ghci-init-commands "\n") "\n"))
+          (with-current-buffer buf
+            (my/ghci-mode)
+            (make-comint-in-buffer "ghci" buf "ghci" nil "-ghci-script" script))))
+      (pop-to-buffer buf)))
+
+  (defun my/ghci-eval (proc code)
+    "Synchronously evaluate CODE in GHCi PROC and return trimmed output."
+    (let ((pbuf (process-buffer proc)))
+      (with-temp-buffer
+        (unwind-protect
+            (progn
+              (comint-redirect-send-command-to-process
+               (format ":{\n%s\n:}" (string-trim-right code))
+               (current-buffer) proc nil t)
+              (with-current-buffer pbuf
+                (while (not comint-redirect-completed)
+                  (accept-process-output proc)))
+              (string-trim-right (buffer-string)))
+          (with-current-buffer pbuf
+            (unless comint-redirect-completed
+              (comint-redirect-cleanup)))))))
+
+  (defun org-babel-execute:haskell (body params)
+    "Evaluate Haskell BODY in an existing GHCi Comint session."
+    (let* ((session (alist-get :session params))
+           (target  (if (member session '(nil "none" "")) "*ghci*" session))
+           (proc    (get-buffer-process target)))
+      (unless (process-live-p proc)
+        (user-error "No live GHCi in %s; start one with M-x my/run-ghci" target))
+      (let ((out (my/ghci-eval proc body))
+            (rp  (alist-get :result-params params)))
+        (unless (string-empty-p out)
+          (if (or (seq-intersection rp '("scalar" "verbatim" "raw" "code" "pp" "file"))
+                  (and (member "output" rp) (not (member "table" rp))))
+              out
+            (org-babel-script-escape out)))))))
 
 (use-package color-theme-modern
   :ensure t
