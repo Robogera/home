@@ -84,9 +84,9 @@
   (setq scroll-conservatively 1000
         scroll-margin 10)
 
-  (if (string-equal system-name "homestation")
-      (set-frame-font "IBM Plex Mono 9" nil t)
-    (set-frame-font "UW Ttyp0 9" nil t))
+  ;; Needed to mix the two on org-mode
+  (defvar my/mono-font-family "CMU Typewriter Text")
+  (set-frame-font (format "%s 12" my/mono-font-family) nil t)
   (setq enable-recursive-minibuffers t)
   (setq frame-inhibit-implied-resize t)
 
