@@ -86,7 +86,12 @@
 
   ;; Needed to mix the two on org-mode
   (defvar my/mono-font-family "CMU Typewriter Text")
-  (set-frame-font (format "%s 12" my/mono-font-family) nil t)
+  (defvar my/variable-font-family "CMU Typewriter Text Variable Width")
+  (defvar my/font-size (alist-get (system-name) '(("workstation" . 10)
+                                                  ("homestation" . 12)
+                                                  ("symbolics" . 14))
+                                  nil nil #'string=))
+  (set-frame-font (format "%s %d" my/mono-font-family my/font-size) nil t)
   (setq enable-recursive-minibuffers t)
   (setq frame-inhibit-implied-resize t)
 
