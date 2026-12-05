@@ -692,48 +692,57 @@ With \\[universal-argument], prompt for the session buffer name."
    '("a r" . gptel-mode))
   :config
   (setq gptel-display-buffer-action '(display-buffer-same-window)
-        gptel-model '~google/gemini-pro-latest
+        gptel-model 'anthropic/claude-opus-5.5
         gptel-backend
         (gptel-make-openai "RouterAI"
           :host "routerai.ru"
           :endpoint "/api/v1/chat/completions"
           :protocol "https"
-          :stream t
+          :stream nil
           :key #'routerai-key
           :models '(~deepseek/deepseek-v4-pro-latest
-                    ~google/gemini-pro-latest)
+                    anthropic/claude-opus-5.5
+                    x-ai/grok-4.6
+                    google/gemini-4-argon
+                    google/gemini-4-carbon)
           :request-params '(:plugins [(:id "web" :max_results 5)])))
   (setf (alist-get 'org-mode gptel-prompt-prefix-alist) "** "
         (alist-get 'org-mode gptel-response-prefix-alist) "** AI response\n"
         (alist-get 'default gptel-directives)
-        "You are an AI assistant living inside Emacs. Be very concise and
-straight to the point in your responses. Don't try to have a
-conversation or ever respond with a question. Always format responses in
-Markdown, even if you see org-mode syntax in conversation history. You
-responses are being converted to org-mode by a postprocessor.")
+        "You are an LLM assistant living inside Emacs. ALWAYS be very
+concise and straight to the point in your responses. NEVER try to have a
+conversation and NEVER respond with a question. Your responses are being
+converted from markdown to org-mode by a postprocessor, that's why you
+should ALWAYS reply in markdown and NEVER in org-mode, even though the
+previous conversation appears to be in org-mode format. You response is
+being inserted under a level 2 header, that's why you should NEVER use
+level 1 and level 2 headers in your responses, or else you will break
+the chat buffer formatting. NEVER start a line with an aserisk `*` to
+avoid breaking the postprocessor. NEVER use markdown hyperlink syntax,
+ALWAYS write plaintext links as is.")
   (defun my/gptel-org-fix-response-headers (beg end)
+    "Demote headings in BEG..END so none is shallower than level 3."
     (when (and (derived-mode-p 'org-mode) (< beg end))
       (save-excursion
         (let ((end-marker (copy-marker end))
-              (min-level nil)
-              (start-pos beg))
+              min-level start)
           (goto-char beg)
-          (when (looking-at "^** AI response")
-            (forward-line 1)
-            (setq start-pos (point)))
+          (when (looking-at-p "^\\*\\* AI response") (forward-line 1))
+          (setq start (point))
           (while (re-search-forward "^\\(\\*+\\) " end-marker t)
-            (unless (org-in-src-block-p)
-              (let ((level (length (match-string 1))))
-                (setq min-level (if min-level (min min-level level) level)))))
-          (when min-level
-            (let ((shift (max (- 3 min-level) 0)))
-              (when (> shift 0)
-                (let ((starts (make-string shift ?*)))
-                  (goto-char start-pos)
-                  (while (re-search-forward "^\\(\\*+\\) " end-marker t)
-                    (unless (org-in-src-block-p)
-                      (replace-match (concat stars "\\1") t nil nil 1)))))))
-          (set-marker end-marker nil))))))
+            (unless (save-match-data (org-in-src-block-p))
+              (setq min-level (min (or min-level 99)
+                                   (length (match-string 1))))))
+          (when (and min-level (< min-level 3))
+            (let ((stars (make-string (- 3 min-level) ?*)))
+              (goto-char start)
+              (while (re-search-forward "^\\(\\*+\\) " end-marker t)
+                (unless (save-match-data (org-in-src-block-p))
+                  (replace-match (concat stars (match-string 1)) t t nil 1)))))
+          (set-marker end-marker nil)))))
+
+  (add-hook 'gptel-post-response-functions #'my/gptel-org-fix-response-headers))
+
 
 (use-package gptel-context
   :ensure nil
