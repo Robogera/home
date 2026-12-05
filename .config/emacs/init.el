@@ -655,14 +655,14 @@ With \\[universal-argument], prompt for the session buffer name."
   :config
   (setq diff-hl-show-staged-changes nil)
   (set-face-attribute 'diff-hl-insert nil
-                      :foreground nil
-                      :background "ForestGreen")
+                      :foreground "green 4"
+                      :background "green 3")
   (set-face-attribute 'diff-hl-change nil
-                      :foreground nil
-                      :background "DarkGoldenrod")
+                      :foreground "DarkGoldenrod 4"
+                      :background "DarkGoldenrod 2")
   (set-face-attribute 'diff-hl-delete nil
-                      :foreground nil
-                      :background "Orchid"))
+                      :foreground "red 4"
+                      :background "red 1"))
 
 (use-package mm-decode
   :config
