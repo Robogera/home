@@ -640,17 +640,17 @@ With \\[universal-argument], prompt for the session buffer name."
   :init
   (pinentry-start))
 
-(use-package diff-hl-mode
-  :ensure
-  (:host github :repo "dgutov/diff-hl" :main "diff-hl.el")
+(use-package diff-hl
+  :ensure (:host github :repo "dgutov/diff-hl")
   :commands diff-hl-mode
   :after color-theme-modern
-  :hook
-  (dired-mode-hook . diff-hl-dired-mode)
-  (vc-dir-mode-hook . turn-on-diff-hl-mode)
+  ;; :hook
+  ;; (dired-mode-hook . diff-hl-dired-mode)
+  ;; (vc-dir-mode-hook . turn-on-diff-hl-mode)
   :init
   (meow-leader-define-key
    '("v v" . diff-hl-mode)
+   '("v r" . diff-hl-revert-hunk)
    '("v s" . diff-hl-stage-dwim))
   :config
   (setq diff-hl-show-staged-changes nil)
