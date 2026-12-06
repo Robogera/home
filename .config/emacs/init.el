@@ -692,7 +692,7 @@ With \\[universal-argument], prompt for the session buffer name."
    '("a r" . gptel-mode))
   :config
   (setq gptel-display-buffer-action '(display-buffer-same-window)
-        gptel-model 'anthropic/claude-opus-5.5
+        gptel-model 'google/gemini-4-carbon
         gptel-backend
         (gptel-make-openai "RouterAI"
           :host "routerai.ru"
@@ -701,7 +701,6 @@ With \\[universal-argument], prompt for the session buffer name."
           :stream nil
           :key #'routerai-key
           :models '(~deepseek/deepseek-v4-pro-latest
-                    anthropic/claude-opus-5.5
                     x-ai/grok-4.6
                     google/gemini-4-argon
                     google/gemini-4-carbon)
