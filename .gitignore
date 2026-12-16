@@ -5,6 +5,11 @@
 !.ssh/
 !.ssh/config
 
+# CURSOR
+!.icons/
+!.icons/plan9/
+!.icons/plan9/**
+
 # CONFIGS
 !.config/
 
