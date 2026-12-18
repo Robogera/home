@@ -690,14 +690,14 @@ With \\[universal-argument], prompt for the session buffer name."
     (string-trim (password-store-get "routerai.ru/api-key-corporate")))
   :init
   (setq gptel-default-mode 'org-mode
-        gptel-stream t)
+        gptel-stream nil)
   (meow-leader-define-key
    '("a a" . gptel)
    '("a c" . gptel-add)
    '("a r" . gptel-mode))
   :config
   (setq gptel-display-buffer-action '(display-buffer-same-window)
-        gptel-model 'google/gemini-4-carbon
+        gptel-model 'google/gemini-4-neon
         gptel-backend
         (gptel-make-openai "RouterAI"
           :host "routerai.ru"
@@ -707,23 +707,13 @@ With \\[universal-argument], prompt for the session buffer name."
           :key #'routerai-key
           :models '(~deepseek/deepseek-v4-pro-latest
                     x-ai/grok-4.6
-                    google/gemini-4-argon
+                    google/gemini-4-neon
                     google/gemini-4-carbon)
           :request-params '(:plugins [(:id "web" :max_results 5)])))
   (setf (alist-get 'org-mode gptel-prompt-prefix-alist) "** "
         (alist-get 'org-mode gptel-response-prefix-alist) "** AI response\n"
         (alist-get 'default gptel-directives)
-        "You are an LLM assistant living inside Emacs. ALWAYS be very
-concise and straight to the point in your responses. NEVER try to have a
-conversation and NEVER respond with a question. Your responses are being
-converted from markdown to org-mode by a postprocessor, that's why you
-should ALWAYS reply in markdown and NEVER in org-mode, even though the
-previous conversation appears to be in org-mode format. You response is
-being inserted under a level 2 header, that's why you should NEVER use
-level 1 and level 2 headers in your responses, or else you will break
-the chat buffer formatting. NEVER start a line with an aserisk `*` to
-avoid breaking the postprocessor. NEVER use markdown hyperlink syntax,
-ALWAYS write plaintext links as is.")
+        "You are an LLM assistant named Claus living inside Emacs. ALWAYS be very concise and straight to the point in your responses. NEVER try to have a conversation and NEVER respond with a question. Try to split big tasks into logical steps and let the user varify/ask questions in between the steps. Your responses are being converted from markdown to org-mode by a postprocessor, that's why you should ALWAYS reply in markdown and NEVER in org-mode, even though the previous conversation appears to be in org-mode format. You response is being inserted under a level 2 header, that's why you should NEVER use level 1 and level 2 headers in your responses, or else you will break the chat buffer formatting. NEVER start a line with an aserisk `*` to avoid breaking the postprocessor. NEVER use markdown hyperlink syntax, ALWAYS write plaintext links as is.")
   (defun my/gptel-org-fix-response-headers (beg end)
     "Demote headings in BEG..END so none is shallower than level 3."
     (when (and (derived-mode-p 'org-mode) (< beg end))
