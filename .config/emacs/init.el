@@ -289,6 +289,11 @@
   :init
   (setq org-startup-truncated nil))
 
+(use-package org-tempo
+  :ensure nil
+  :after org
+  :demand t)
+
 ;; TODO Rework sloppy code
 (use-package org-clock
   :config
