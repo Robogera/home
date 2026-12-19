@@ -51,13 +51,9 @@
 
   ;; Turn this shi off
   (global-unset-key (kbd "<f10>"))
-  (setq use-dialog-box nil)
-  (menu-bar-mode -1)
-  (tool-bar-mode -1)
-  (scroll-bar-mode -1)
-  (setq inhibit-startup-message t)
-  ;; (global-hl-line-mode 1)
+  (global-hl-line-mode 1)
   (blink-cursor-mode -1)
+  (pixel-scroll-precision-mode)
 
   (setq select-enable-clipboard t)
 
@@ -84,14 +80,6 @@
   (setq scroll-conservatively 1000
         scroll-margin 10)
 
-  ;; Needed to mix the two on org-mode
-  (defvar my/mono-font-family "CMU Typewriter Text")
-  (defvar my/variable-font-family "CMU Typewriter Text Variable Width")
-  (defvar my/font-size (alist-get (system-name) '(("workstation" . 10)
-                                                  ("homestation" . 12)
-                                                  ("symbolics" . 14))
-                                  nil nil #'string=))
-  (set-frame-font (format "%s %d" my/mono-font-family my/font-size) nil t)
   (setq enable-recursive-minibuffers t)
   (setq frame-inhibit-implied-resize t)
 
@@ -135,10 +123,24 @@
   ;; TODO Maybe find a way to blacklist specific buffers
   (setq window-combination-resize t)
 
-  (show-paren-mode t)
+  (setopt show-paren-delay 0)
+  (setopt show-paren-mode t)
+  ;; (setopt show-paren-style 'expression)
+  (setopt show-paren-context-when-offscreen 'overlay)
+
+  (display-time-mode)
 
   ;; TODO Fix weird triple quote bug in eshell
   (electric-pair-mode 1))
+
+(use-package tab-bar
+  :ensure nil
+  :demand t
+  :config
+  (add-to-list 'tab-bar-format 'tab-bar-format-align-right t)
+  (add-to-list 'tab-bar-format 'tab-bar-format-global t)
+  (tab-bar-mode 1)
+  (display-time-mode 1))
 
 (use-package meow
   :ensure t
@@ -188,6 +190,11 @@
    '("b l" . ibuffer)
    '("b r" . rename-buffer)
    '("b x" . kill-current-buffer)
+   '("t t" . tab-switch)
+   '("t n" . tab-new)
+   '("t x x" . tab-close)
+   '("t x o" . tab-close-other)
+   '("t u" . tab-undo)
    '("?" . meow-cheatsheet))
   (meow-normal-define-key
    '("0" . meow-expand-0)
@@ -374,7 +381,7 @@
   :after meow
   :init
   (meow-leader-define-key
-   '("t" . eshell))
+   '("s" . eshell))
   :init
   (setq eshell-visual-commands '())
   (setq eshell-visual-subcommands '())
@@ -618,7 +625,7 @@ With \\[universal-argument], prompt for the session buffer name."
   ;; This fixes the specifically ugly white fringes in an otherwise
   ;; beautiful marquardt theme
   (set-face-attribute 'fringe nil
-                      :foreground nil
+                      :foreground 'unspecified
                       :background "bisque2")
   (set-face-attribute 'variable-pitch nil
                       :family 'unspecified
