@@ -641,7 +641,6 @@ With \\[universal-argument], prompt for the session buffer name."
 ;; buffers that use gnus-art under the hood. Needs some work to make
 ;; sure all ugly faces are reset.
 (use-package gnus-art
-  :after color-theme-modern
   :config
   (dolist (face (face-list))
     (when (string-match-p "^\\(gnus\\|message\\|mu4e\\|shr\\)-" (symbol-name face))
@@ -654,27 +653,25 @@ With \\[universal-argument], prompt for the session buffer name."
 
 (use-package diff-hl
   :ensure (:host github :repo "dgutov/diff-hl")
-  :commands diff-hl-mode
-  :after color-theme-modern
-  ;; :hook
-  ;; (dired-mode-hook . diff-hl-dired-mode)
-  ;; (vc-dir-mode-hook . turn-on-diff-hl-mode)
+  :commands (diff-hl-mode diff-hl-revert-hunk diff-hl-stage-dwim)
+  :after meow
   :init
   (meow-leader-define-key
    '("v v" . diff-hl-mode)
    '("v r" . diff-hl-revert-hunk)
    '("v s" . diff-hl-stage-dwim))
   :config
-  (setq diff-hl-show-staged-changes nil)
+  (setq diff-hl-show-staged-changes t)
+  (diff-hl-flydiff-mode 1)
   (set-face-attribute 'diff-hl-insert nil
-                      :foreground "green 4"
-                      :background "green 3")
+                      :foreground "bisque4"
+                      :background "darkseagreen2")
   (set-face-attribute 'diff-hl-change nil
-                      :foreground "DarkGoldenrod 4"
-                      :background "DarkGoldenrod 2")
+                      :foreground "bisque4"
+                      :background "lightgoldenrod2")
   (set-face-attribute 'diff-hl-delete nil
-                      :foreground "red 4"
-                      :background "red 1"))
+                      :foreground "bisque4"
+                      :background "RosyBrown1"))
 
 (use-package mm-decode
   :config
@@ -721,6 +718,7 @@ With \\[universal-argument], prompt for the session buffer name."
         (alist-get 'org-mode gptel-response-prefix-alist) "** AI response\n"
         (alist-get 'default gptel-directives)
         "You are an LLM assistant named Claus living inside Emacs. ALWAYS be very concise and straight to the point in your responses. NEVER try to have a conversation and NEVER respond with a question. Try to split big tasks into logical steps and let the user varify/ask questions in between the steps. Your responses are being converted from markdown to org-mode by a postprocessor, that's why you should ALWAYS reply in markdown and NEVER in org-mode, even though the previous conversation appears to be in org-mode format. You response is being inserted under a level 2 header, that's why you should NEVER use level 1 and level 2 headers in your responses, or else you will break the chat buffer formatting. NEVER start a line with an aserisk `*` to avoid breaking the postprocessor. NEVER use markdown hyperlink syntax, ALWAYS write plaintext links as is.")
+  (setq gptel-system-prompt (alist-get 'default gptel-directives))
   (defun my/gptel-org-fix-response-headers (beg end)
     "Demote headings in BEG..END so none is shallower than level 3."
     (when (and (derived-mode-p 'org-mode) (< beg end))
