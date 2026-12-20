@@ -40,14 +40,13 @@
 
 (elpaca elpaca-use-package
   (elpaca-use-package-mode)
-  (setq use-package-always-ensure t
+  (setq use-package-always-ensure nil
         use-package-always-defer t
         use-package-compute-statistics t
         use-package-hook-name-suffix nil))
 
 (use-package emacs
   :demand t
-  :ensure nil
   :init
   ;; Turn this shi off
   (global-unset-key (kbd "<f10>"))
@@ -138,7 +137,6 @@
   (electric-pair-mode 1))
 
 (use-package tab-bar
-  :ensure nil
   :demand t
   :config
   (add-to-list 'tab-bar-format 'tab-bar-format-align-right t)
@@ -270,37 +268,11 @@
 
   (meow-global-mode 1))
 
-(use-package pdf-tools
-  :ensure t
-  :magic ("%PDF" . pdf-view-mode)
-  ;; Not sure if it's really required
-  :hook (pdf-view-mode-hook . (lambda ()
-                                (setq-local scroll-margin 0)))
-  :bind
-  (:map pdf-view-mode-map
-        ("s w" . my/pdf-view-fit-window-to-page))
-  :config
-  (setq pdf-view-use-scaling t
-        pdf-view-display-size 'fit-page
-        pdf-view-continuous nil)
-  (defun my/pdf-view-fit-window-to-page ()
-    "Resize window horizontally to page width."
-    (interactive)
-    (unless (derived-mode-p 'pdf-view-mode)
-      (user-error "Buffer not in PDFView mode"))
-    (let* ((target-width (+ (car (pdf-view-image-size t)) 4))
-           (delta (window-resizable nil (- target-width (window-body-width nil t)) t nil t)))
-      (window-resize nil delta t nil t)
-      (window-preserve-size nil t t)))
-  ;; Compiles epdfinfo if needed without prompting, and registers modes
-  (pdf-tools-install :no-query))
-
 (use-package org
   :init
   (setq org-startup-truncated nil))
 
 (use-package org-tempo
-  :ensure nil
   :after org
   :demand t)
 
@@ -374,12 +346,37 @@
   org-inlinetask-insert-task)
 
 (use-package org-src
-  :ensure nil
   :config
   (add-to-list 'org-src-lang-modes '("haskell" . haskell-ts)))
 
+(use-package pdf-tools
+  :ensure t
+  :magic ("%PDF" . pdf-view-mode)
+  ;; Not sure if it's really required
+  :hook (pdf-view-mode-hook . (lambda ()
+                                (setq-local scroll-margin 0)))
+  :bind
+  (:map pdf-view-mode-map
+        ("s w" . my/pdf-view-fit-window-to-page))
+  :config
+  (setq pdf-view-use-scaling t
+        pdf-view-display-size 'fit-page
+        pdf-view-continuous nil)
+  (defun my/pdf-view-fit-window-to-page ()
+    "Resize window horizontally to page width."
+    (interactive)
+    (unless (derived-mode-p 'pdf-view-mode)
+      (user-error "Buffer not in PDFView mode"))
+    (let* ((target-width (+ (car (pdf-view-image-size t)) 4))
+           (delta (window-resizable nil (- target-width (window-body-width nil t)) t nil t)))
+      (window-resize nil delta t nil t)
+      (window-preserve-size nil t t)))
+  ;; Compiles epdfinfo if needed without prompting, and registers modes
+  (pdf-tools-install :no-query))
+
 (use-package eshell
   :commands eshell
+  :after meow
   :init
   (meow-leader-define-key
    '("s" . eshell))
@@ -437,6 +434,7 @@
 ;; theme block
 (use-package avy
   :ensure t
+  :after meow
   :commands avy-goto-char-2
   :config
   (set-face-attribute 'avy-lead-face nil
@@ -457,17 +455,18 @@
    '("F" . avy-goto-char-timer)))
 
 (use-package vertico
+  :ensure t
   :hook
   (minibuffer-mode-hook . vertico-mode-enable-once)
   :init
   (defun vertico-mode-enable-once () (vertico-mode)
-         (remove-hook 'minibuffer-mode-hook #'vertico-mode-enable-once ))
-  :ensure t)
+         (remove-hook 'minibuffer-mode-hook #'vertico-mode-enable-once )))
 
 ;; TODO find way to lazy load this on first C-n input
 (use-package corfu
-  :commands completion-at-point
   :ensure t
+  :after meow
+  :commands completion-at-point
   :bind
   (:map meow-insert-state-keymap
         ("C-n" . completion-at-point)
@@ -483,6 +482,7 @@
   (global-corfu-mode))
 
 (use-package dired
+  :after meow
   :hook
   (dired-mode-hook . dired-hide-details-mode)
   :config
@@ -537,7 +537,6 @@ Show an error message and exit if no matching shell command is found"
   (keymap-set dired-mode-map "C-o" (lambda () (interactive) (dired-find-file-marked-window t))))
 
 (use-package treesit
-  :ensure nil
   :config
   (setf (alist-get 'haskell treesit-language-source-alist)
         '("https://github.com/tree-sitter/tree-sitter-haskell" "v0.23.1")))
@@ -551,8 +550,8 @@ Show an error message and exit if no matching shell command is found"
              '(haskell-ts-mode . ("haskell-language-server-wrapper" "--lsp"))))
 
 (use-package comint
-  :ensure nil
   :commands (my/run-ghci my/ghci-eval org-babel-execute:haskell)
+  :init
   :config
   (defconst my/ghci-init-commands
     '("System.IO.hSetBuffering System.IO.stdout System.IO.NoBuffering"
@@ -649,6 +648,7 @@ With \\[universal-argument], prompt for the session buffer name."
 
 (use-package diff-hl
   :ensure (:host github :repo "dgutov/diff-hl")
+  :after meow
   :commands (diff-hl-mode diff-hl-revert-hunk diff-hl-stage-dwim)
   :init
   (meow-leader-define-key
@@ -736,7 +736,6 @@ With \\[universal-argument], prompt for the session buffer name."
 
 
 (use-package gptel-context
-  :ensure nil
   :config
   (set-face-attribute 'gptel-context-highlight-face nil
                       :background 'unspecified
@@ -746,6 +745,7 @@ With \\[universal-argument], prompt for the session buffer name."
 
 (use-package mu4e
   :commands mu4e-transient-menu
+  :after meow
   :init
   (meow-leader-define-key
    '("e m" . mu4e-transient-menu))
