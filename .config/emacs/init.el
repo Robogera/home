@@ -39,16 +39,16 @@
 (elpaca `(,@elpaca-order))
 
 (elpaca elpaca-use-package
-  (elpaca-use-package-mode))
+  (elpaca-use-package-mode)
+  (setq use-package-always-ensure t
+        use-package-always-defer t
+        use-package-compute-statistics t
+        use-package-hook-name-suffix nil))
 
 (use-package emacs
   :demand t
   :ensure nil
   :init
-  (setq use-package-always-defer t)
-  (setq use-package-compute-statistics t)
-  (setq use-package-hook-name-suffix nil)
-
   ;; Turn this shi off
   (global-unset-key (kbd "<f10>"))
   (global-hl-line-mode 1)
@@ -61,11 +61,11 @@
   (global-set-key (kbd "<escape>") 'keyboard-escape-quit)
 
   ;; Force good tabs everywhere
-  (setq-default indent-tabs-mode nil)
-  (setq-default tab-width 2)
-  (setq-default standard-indent 2)
+  (setq-default indent-tabs-mode nil
+                tab-width 2
+                standard-indent 2
+                show-trailing-whitespace nil)
 
-  (setq-default show-trailing-whitespace nil)
   (add-hook 'find-file-hook (lambda ()
                               (when buffer-file-name
                                 (setq-local show-trailing-whitespace t))))
@@ -73,15 +73,17 @@
                                  (when (derived-mode-p 'message-mode)
                                    (setq-local show-trailing-whitespace t))))
 
-  (setq make-backup-files nil) ; TODO: maybe move to a directory in $HOME
-  (setq auto-save-default nil)
-  (setq create-lockfiles nil)
+  ;; Don't create backups or lockfiles
+  (setq make-backup-files nil
+        auto-save-default nil
+        create-lockfiles nil)
 
+  ;; Move the screen constantly while scrolling, keep a margin
   (setq scroll-conservatively 1000
         scroll-margin 10)
 
-  (setq enable-recursive-minibuffers t)
-  (setq frame-inhibit-implied-resize t)
+  (setq enable-recursive-minibuffers t
+        frame-inhibit-implied-resize t)
 
   (setq sentence-end-double-space nil)
 
@@ -99,22 +101,25 @@
   (prefer-coding-system 'utf-8)
   (setq default-process-coding-system '(utf-8-unix . utf-8-unix))
 
-  ;; (setq byte-compile-warnings '(not free-vars unresolved noruntime lexical make-local))
-  (setq native-comp-async-query-on-exit t)
-  (setq confirm-kill-processes t)
-  (setq native-comp-async-report-warnings-errors t)
-  (setq load-prefer-newer t)
-  (setq package-native-compile t)
+  ;; Native comp
+  (setq native-comp-async-query-on-exit t
+        confirm-kill-processes t
+        native-comp-async-report-warnings-errors t
+        load-prefer-newer t
+        package-native-compile t)
 
   (setq default-input-method 'russian-computer)
 
+  ;; Supposed performance enhancement
   (setq-default bidi-display-reordering 'left-to-right
                 bidi-paragraph-direction 'left-to-right)
   (setq bidi-inhibit-bpa t)
 
+  ;; Reduces input lag (supposedly)
   (setq redisplay-skip-fontification-on-input t)
 
-  (setq read-process-output-max (* 8 1024 1024))
+  ;; Bigger pipe (haha) for the external process communication
+  (setq read-process-output-max (* 16 1024 1024))
 
   (setq-default cursor-in-non-selected-windows nil)
   (setq highlight-nonselected-windows nil)
@@ -123,12 +128,11 @@
   ;; TODO Maybe find a way to blacklist specific buffers
   (setq window-combination-resize t)
 
-  (setopt show-paren-delay 0)
-  (setopt show-paren-mode t)
-  ;; (setopt show-paren-style 'expression)
-  (setopt show-paren-context-when-offscreen 'overlay)
-
-  (display-time-mode)
+  ;; Show parens (maybe drop line highligh mode and use
+  ;; expression-based paren highlight)
+  (setq show-paren-delay 0
+        show-paren-context-when-offscreen 'overlay)
+  (show-paren-mode 1)
 
   ;; TODO Fix weird triple quote bug in eshell
   (electric-pair-mode 1))
@@ -146,8 +150,7 @@
   :ensure t
   :demand t
   :config
-  (setq select-enable-clipboard t
-        meow-use-clipboard t)
+  (setq  meow-use-clipboard t)
   (setq meow-cheatsheet-layout meow-cheatsheet-layout-qwerty)
   (meow-motion-define-key
    '("j" . meow-next)
@@ -358,7 +361,6 @@
         (insert report-body "\n")))))
 
 (use-package ob-shell
-  :defer t
   :commands (org-babel-execute:sh
              org-babel-execute:bash
              org-babel-execute:zsh
@@ -378,18 +380,16 @@
 
 (use-package eshell
   :commands eshell
-  :after meow
   :init
   (meow-leader-define-key
    '("s" . eshell))
-  :init
-  (setq eshell-visual-commands '())
-  (setq eshell-visual-subcommands '())
-  (setq eshell-visual-options '())
-  (setq eshell-scroll-to-bottom-on-input t)
-  (setq eshell-history-size 10000)
-  (setq eshell-save-history-on-exit t)
-  (setq eshell-hist-ignoredups t))
+  (setq eshell-visual-commands '()
+        eshell-visual-subcommands '()
+        eshell-visual-options '()
+        eshell-scroll-to-bottom-on-input t
+        eshell-history-size 10000
+        eshell-save-history-on-exit t
+        eshell-hist-ignoredups t))
 
 (use-package esh-module
   :after eshell
@@ -405,13 +405,13 @@
    '((tramp-direct-async-process . t)))
 
   (connection-local-set-profiles
-   '(:application tramp :protocol "scp")
+   '(:application tramp :protocol "scpx")
    'remote-direct-async-process)
 
   (setq remote-file-name-inhibit-locks t
         tramp-use-scp-direct-remote-copying t
-        remote-file-name-inhibit-auto-save-visited t)
-  (setq tramp-use-connection-share nil))
+        remote-file-name-inhibit-auto-save-visited t
+        tramp-use-connection-share nil))
 
 ;; TODO fix lazy load
 (use-package incus-tramp
@@ -426,8 +426,6 @@
 ;; Lazy loads perfectly on eshell start
 (use-package eat
   :ensure t
-  :defer t
-  :demand nil
   :commands eat
   :hook ((eshell-load-hook . eat-eshell-mode)
          (eat-exec-hook . (lambda (_) (eat-char-mode))))
@@ -451,8 +449,8 @@
                       :background "NavyBlue"
                       :foreground "bisque")
   :init
-  (setq avy-background t)
-  (setq avy-keys (number-sequence ?a ?z))
+  (setq avy-background t
+        avy-keys (number-sequence ?a ?z))
   (meow-motion-define-key
    '("F" . avy-goto-char-timer))
   (meow-normal-define-key
@@ -470,7 +468,6 @@
 (use-package corfu
   :commands completion-at-point
   :ensure t
-  :after meow
   :bind
   (:map meow-insert-state-keymap
         ("C-n" . completion-at-point)
@@ -547,12 +544,11 @@ Show an error message and exit if no matching shell command is found"
 
 (use-package eglot
   :config
-  (setq eldoc-echo-area-prefer-doc-buffer t)
-  ;; Long timeout specifically for slow cold startup julia LSP
-  (setq eglot-connect-timeout 120)
+  (setq eldoc-echo-area-prefer-doc-buffer t
+        eglot-connect-timeout 120
+        eglot-ignored-server-capabilities '(:inlayHintProvider))
   (add-to-list 'eglot-server-programs
-             '(haskell-ts-mode . ("haskell-language-server-wrapper" "--lsp")))
-  (setq eglot-ignored-server-capabilities '(:inlayHintProvider)))
+             '(haskell-ts-mode . ("haskell-language-server-wrapper" "--lsp"))))
 
 (use-package comint
   :ensure nil
@@ -654,7 +650,6 @@ With \\[universal-argument], prompt for the session buffer name."
 (use-package diff-hl
   :ensure (:host github :repo "dgutov/diff-hl")
   :commands (diff-hl-mode diff-hl-revert-hunk diff-hl-stage-dwim)
-  :after meow
   :init
   (meow-leader-define-key
    '("v v" . diff-hl-mode)
@@ -680,18 +675,15 @@ With \\[universal-argument], prompt for the session buffer name."
   (add-to-list 'mm-discouraged-alternatives "text/richtext" t))
 
 (use-package password-store
-  :ensure t
-  :defer t)
+  :ensure t)
 
 (use-package gptel
   :ensure t
-  :defer t
-  :after meow
   :preface
   (defun routerai-key ()
     "RouterAI API key"
     (require 'password-store)
-    (string-trim (password-store-get "routerai.ru/api-key-corporate")))
+    (string-trim (password-store-get "routerai.ru/api-key")))
   :init
   (setq gptel-default-mode 'org-mode
         gptel-stream nil)
@@ -754,63 +746,50 @@ With \\[universal-argument], prompt for the session buffer name."
 
 (use-package mu4e
   :commands mu4e-transient-menu
-  :after meow
   :init
   (meow-leader-define-key
    '("e m" . mu4e-transient-menu))
   :config
-  (setq mu4e-split-view 'single-window)
-  (setq mu4e-compose-switch 'window)
   (add-to-list 'display-buffer-alist
                '("\\*mu4e-.*"
                  (display-buffer-same-window)))
 
-  (setq mail-user-agent 'mu4e-user-agent)
-  (setq mu4e-maildir "~/mail")
-
-  (setq mu4e-get-mail-command "mbsync -a"
-        mu4e-index-lazy-check nil       ; Maybe do it lazily and make it do a non-lazy
-                                        ; update based on a timer somewhere in the
-                                        ; mu4e-update-pre-hook
-        mu4e-update-interval nil)
-
-  (setq mu4e-contexts
-        (list
-         (make-mu4e-context
-          :name "int-sys"
-          :match-func
-          (lambda (msg)
-            (when msg
-              (string-prefix-p "/int-sys" (mu4e-message-field msg :maildir))))
-          :vars '((user-mail-address            . "g.cherdakly@int-sys.ru")
-                  (user-full-name               . "Герман Чердакли")
-                  (mu4e-inbox-folder            . "/int-sys/INBOX")
-                  (mu4e-drafts-folder           . "/int-sys/Drafts")
-                  (mu4e-sent-folder             . "/int-sys/Sent")
-                  (mu4e-trash-folder            . "/int-sys/Trash")
-                  (smtpmail-smtp-user           . "g.cherdakly")
-                  (smtpmail-smtp-server         . "smtp.int-sys.ru")
-                  (smtpmail-default-smtp-server . "smtp.int-sys.ru")
-                  (smtpmail-smtp-service        . 465)
-                  (smtpmail-stream-type         . 'tls)
-                  ))))
-
-  (setq mu4e-context-policy 'ask)
-
-  (setq mu4e-attachment-dir "~/downloads")
-
-  (setq sendmail-program           "/usr/bin/msmtp"
+  (setq mu4e-split-view 'single-window
+        mu4e-compose-switch 'window
+        mail-user-agent 'mu4e-user-agent
+        mu4e-maildir "~/mail"
+        mu4e-get-mail-command "mbsync -a"
+        mu4e-index-lazy-check nil
+        mu4e-update-interval nil
+        mu4e-context-policy 'ask
+        mu4e-attachment-dir "~/downloads"
+        sendmail-program           "/usr/bin/msmtp"
         send-mail-function         'sendmail-send-it
-        message-send-mail-function 'sendmail-send-it)
-
+        message-send-mail-function 'sendmail-send-it
+        mu4e-contexts (list
+                       (make-mu4e-context
+                        :name "int-sys"
+                        :match-func
+                        (lambda (msg)
+                          (when msg
+                            (string-prefix-p "/int-sys" (mu4e-message-field msg :maildir))))
+                        :vars '((user-mail-address            . "g.cherdakly@int-sys.ru")
+                                (user-full-name               . "Герман Чердакли")
+                                (mu4e-inbox-folder            . "/int-sys/INBOX")
+                                (mu4e-drafts-folder           . "/int-sys/Drafts")
+                                (mu4e-sent-folder             . "/int-sys/Sent")
+                                (mu4e-trash-folder            . "/int-sys/Trash")
+                                (smtpmail-smtp-user           . "g.cherdakly")
+                                (smtpmail-smtp-server         . "smtp.int-sys.ru")
+                                (smtpmail-default-smtp-server . "smtp.int-sys.ru")
+                                (smtpmail-smtp-service        . 465)
+                                (smtpmail-stream-type         . 'tls)))))
   (add-to-list
    'mu4e-view-actions '("ViewBrowser" . mu4e-action-view-in-browser) t)
-
   :hook
   ((mu4e-compose-mode-hook . (lambda ()
                                (set-fill-column 72)))
    (dired-mode  . turn-on-gnus-dired-mode)))
-
 
 (use-package compile-angel
   :ensure t
