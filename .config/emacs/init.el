@@ -791,6 +791,49 @@ With \\[universal-argument], prompt for the session buffer name."
                                (set-fill-column 72)))
    (dired-mode  . turn-on-gnus-dired-mode)))
 
+(use-package inf-clojure
+  :ensure t
+  :hook (inf-clojure-mode-hook . my/jank-repl-setup)
+  :config
+  (require 'json)
+  (setq inf-clojure-enable-eldoc nil)
+
+  (defun my/jank-send (proc str)
+    (let ((s (string-trim str)))
+      (unless (string-empty-p s)
+        (comint-send-string
+         proc
+         (concat (if (string-match-p "\n" s)
+                     (format "(clojure.core/eval (clojure.core/read-string %s))"
+                             (json-encode-string (concat "(do\n" s "\n)")))
+                   s)
+                 "\n")))))
+
+  (defun my/jank-eval-region (start end &optional and-go)
+    (interactive "r\nP")
+    (my/jank-send (inf-clojure-proc) (buffer-substring-no-properties start end))
+    (when and-go (inf-clojure-switch-to-repl t)))
+
+  (defun my/jank-add-prompt (output)
+    (if (and (string-suffix-p "\n" output) (not (string-blank-p output)))
+        (concat output "jank=> ")
+      output))
+
+  (defun my/jank-with-pipe (orig &rest args)
+    (let ((process-connection-type nil))
+      (apply orig args)))
+
+  (defun my/jank-repl-setup ()
+    (setq-local comint-prompt-regexp "^jank=> "
+                comint-prompt-read-only t
+                comint-input-sender #'my/jank-send)
+    (add-hook 'comint-preoutput-filter-functions #'my/jank-add-prompt nil t))
+
+  (advice-add 'inf-clojure :around #'my/jank-with-pipe)
+  (advice-add 'inf-clojure--send-string :override #'my/jank-send)
+  (advice-add 'inf-clojure-eval-region :override #'my/jank-eval-region))
+
+
 (use-package compile-angel
   :ensure t
   :demand t
