@@ -833,6 +833,12 @@ With \\[universal-argument], prompt for the session buffer name."
   (advice-add 'inf-clojure--send-string :override #'my/jank-send)
   (advice-add 'inf-clojure-eval-region :override #'my/jank-eval-region))
 
+(use-package geiser-racket
+  :ensure (geiser-racket
+           :files (:defaults ("src" "src/*" "bin/*"))))
+
+(use-package geiser-guile
+  :ensure t)
 
 (use-package compile-angel
   :ensure t
