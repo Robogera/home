@@ -680,32 +680,39 @@ With \\[universal-argument], prompt for the session buffer name."
 (use-package gptel
   :ensure t
   :preface
-  (defun routerai-key ()
-    "RouterAI API key"
+  (defun my/get-pass-api-key (credentials)
     (require 'password-store)
-    (string-trim (password-store-get "routerai.ru/api-key")))
+    (string-trim (password-store-get credentials)))
+  (defun my/gptel-register-routerai-backend (name credentials)
+    "Register a routerai.ru backend with gptel"
+    (gptel-make-openai name
+      :host "routerai.ru"
+      :endpoint "/api/v1/chat/completions"
+      :protocol "https"
+      :stream nil
+      :key (lambda () (my/get-pass-api-key credentials))
+      :models '(google/gemini-4-neon
+                google/gemini-4-carbon)
+      :request-params '(:plugins [(:id "web" :max_results 7)])))
   :init
   (setq gptel-default-mode 'org-mode
         gptel-stream nil)
   (meow-leader-define-key
    '("a a" . gptel)
    '("a c" . gptel-add)
-   '("a r" . gptel-mode))
+   '("a r" . gptel-mode)
+   '("a s" . my/gptel-switch-backend)
+   '("a x x" . gptel-context-remove-all))
   :config
+  (my/gptel-register-routerai-backend "rai-personal" "routerai.ru/api-key")
+  (my/gptel-register-routerai-backend "rai-corporate" "routerai.ru/api-key-corporate")
+  (defun my/gptel-switch-backend ()
+    (interactive)
+    (let ((name (completing-read "Backend: " (mapcar #'car gptel--known-backends) nil t)))
+      (setq gptel-backend (alist-get name gptel--known-backends nil nil #'equal))))
   (setq gptel-display-buffer-action '(display-buffer-same-window)
         gptel-model 'google/gemini-4-neon
-        gptel-backend
-        (gptel-make-openai "RouterAI"
-          :host "routerai.ru"
-          :endpoint "/api/v1/chat/completions"
-          :protocol "https"
-          :stream nil
-          :key #'routerai-key
-          :models '(~deepseek/deepseek-v4-pro-latest
-                    x-ai/grok-4.6
-                    google/gemini-4-neon
-                    google/gemini-4-carbon)
-          :request-params '(:plugins [(:id "web" :max_results 5)])))
+        gptel-backend (cdar gptel--known-backends))
   (setf (alist-get 'org-mode gptel-prompt-prefix-alist) "** "
         (alist-get 'org-mode gptel-response-prefix-alist) "** AI response\n"
         (alist-get 'default gptel-directives)
